@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Superdry Immersive VR Store - Retail Reference</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script>
+        // PROCEDURAL TEXTURE GENERATOR COMPONENT
+        AFRAME.registerComponent('procedural-texture', {
+            schema: {
+                type: {type: 'string', default: 'wood'}
+            },
+            init: function () {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                if (this.data.type === 'wood') {
+                    // Warm reclaimed oak/teak plank texture
+                    ctx.fillStyle = '#8b5e3c'; 
+                    ctx.fillRect(0, 0, 512, 512);
+                    // Plank lines
+                    ctx.strokeStyle = '#4a2c16';
+                    ctx.lineWidth = 2;
+                    for(let y = 0; y < 512; y += 64) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(512, y);
+                        ctx.stroke();
+                    }
+                    // Grain
+                    for (let i = 0; i < 500; i++) {
+                        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+                        ctx.fillRect(Math.random() * 512, Math.random() * 512, Math.random() * 200, 1);
+                    }
+                } else if (this.data.type === 'brick') {
+                    // Rough industrial dark brick
+                    ctx.fillStyle = '#3d2b2b';
+                    ctx.fillRect(0, 0, 512, 512);
+                    ctx.fillStyle = '#1a1a1a';
+                    for(let y = 0; y < 512; y += 32) {
+                        ctx.fillRect(0, y, 512, 2);
+                        let offset = (y / 32) % 2 === 0 ? 0 : 32;
+                        for(let x = 0; x < 512; x += 64) {
+                            ctx.fillRect(x + offset, y, 2, 32);
+                        }
+                    }
+                }
+
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.wrapS = THREE.RepeatWrapping;
+                texture.wrapT = THREE.RepeatWrapping;
+                texture.repeat.set(4, 4); 
+                
+                const mesh = this.el.getObject3D('mesh');
+                if (mesh) {
+                    mesh.material.map = texture;
+                    mesh.material.needsUpdate = true;
+                }
+            }
+        });
+    </script>
+</head>
+<body>
+    <a-scene 
+        renderer="antialias: true; colorManagement: true; physicallyCorrectLights: true;" 
+        fog="type: exponential; color: #1a0f00; density: 0.03"
+        background="color: #0d0d0d">
+
+        <!-- ASSETS / MIXINS -->
+        <a-assets>
+            <a-mixin id="pipe" geometry="primitive: cylinder; radius: 0.02" material="color: #111; metalness: 0.6"></a-mixin>
+            <a-mixin id="wood-surface" material="roughness: 0.8" procedural-texture="type: wood"></a-mixin>
+            <a-mixin id="mannequin" geometry="primitive: cylinder; radius: 0.18; height: 1.6" material="color: #a8cf45; roughness: 0.2; emissive: #a8cf45; emissiveIntensity: 0.1"></a-mixin>
+            <a-mixin id="hanging-clothes" geometry="primitive: box; width: 0.1; height: 0.8; depth: 0.4"></a-mixin>
+        </a-assets>
+
+        <!-- PLAYER -->
+        <a-entity id="rig" position="0 0 5">
+            <a-camera look-controls wasd-controls="acceleration: 15"></a-camera>
+        </a-entity>
+
+        <!-- GLOBAL LIGHTING: Warm, Mood-driven -->
+        <a-entity light="type: ambient; color: #ff9d00; intensity: 0.2"></a-entity>
+        <a-entity light="type: hemisphere; groundColor: #331a00; color: #ffebcc; intensity: 0.5"></a-entity>
+
+        <!-- ========================================== -->
+        <!-- THE FACADE (BLACK GRID WINDOWS) -->
+        <!-- ========================================== -->
+        <a-entity position="0 0 0">
+            <!-- Left Facade Section -->
+            <a-box position="-6 4 0" width="8" height="8" depth="0.1" material="color: #000; wireframe: true; wireframeLinewidth: 5"></a-box>
+            <a-box position="-6 4 -0.05" width="8" height="8" depth="0.05" material="color: #000; opacity: 0.3; transparent: true"></a-box>
+            <!-- Right Facade Section -->
+            <a-box position="6 4 0" width="8" height="8" depth="0.1" material="color: #000; wireframe: true; wireframeLinewidth: 5"></a-box>
+            <a-box position="6 4 -0.05" width="8" height="8" depth="0.05" material="color: #000; opacity: 0.3; transparent: true"></a-box>
+
+            <!-- Main Signage -->
+            <a-entity position="0 7.5 0.5">
+                <a-text value="SUPERDRY (R) 冒険魂" color="#ffaa88" align="center" width="18" font="kelsonsans" position="0 0 0.1"></a-text>
+                <a-box width="12" height="1.8" depth="0.2" material="color: #000; metalness: 0.8"></a-box>
+                <!-- Signage Glow -->
+                <a-entity light="type: point; color: #ff6600; intensity: 3; distance: 10" position="0 0 1"></a-entity>
+            </a-entity>
+        </a-entity>
+
+        <!-- ========================================== -->
+        <!-- INTERIOR STRUCTURE -->
+        <!-- ========================================== -->
+        
+        <!-- Reclaimed Wood Floor -->
+        <a-plane position="0 0 -10" rotation="-90 0 0" width="24" height="24" mixin="wood-surface" material="repeat: 6 6"></a-plane>
+        
+        <!-- Dark Ceiling with Track Lights -->
+        <a-plane position="0 8 -10" rotation="90 0 0" width="24" height="24" material="color: #0a0a0a"></a-plane>
+        
+        <!-- Sidewalls -->
+        <a-box position="-10 4 -10" width="0.2" height="8" depth="24" procedural-texture="type: brick"></a-box>
+        <a-box position="10 4 -10" width="0.2" height="8" depth="24" procedural-texture="type: wood"></a-box>
+
+        <!-- ========================================== -->
+        <!-- HIGH DENSITY RETAIL DISPLAYS -->
+        <!-- ========================================== -->
+
+        <!-- Center T-Rack (Circular) -->
+        <a-entity position="0 0 -4">
+            <a-cylinder radius="0.8" height="0.1" material="color: #111"></a-cylinder>
+            <a-cylinder position="0 1.5 0" radius="0.05" height="3" material="color: #222"></a-cylinder>
+            <!-- Cluttered clothes look -->
+            <a-entity rotation="0 45 0">
+                <a-box position="0.5 1.5 0" width="0.1" height="1" depth="0.4" material="color: #ff66aa"></a-box>
+                <a-box position="-0.5 1.5 0" width="0.1" height="1" depth="0.4" material="color: #55aaff"></a-box>
+            </a-entity>
+            <a-entity rotation="0 135 0">
+                <a-box position="0.5 1.5 0" width="0.1" height="1" depth="0.4" material="color: #ccaa44"></a-box>
+                <a-box position="-0.5 1.5 0" width="0.1" height="1" depth="0.4" material="color: #ff4400"></a-box>
+            </a-entity>
+            <a-entity light="type: spot; color: #ffcc99; intensity: 3; angle: 30" position="0 6 0" rotation="-90 0 0"></a-entity>
+        </a-entity>
+
+        <!-- Lime Green Mannequins -->
+        <a-entity position="-2 0 -2" mixin="mannequin"></a-entity>
+        <a-entity position="2 0 -3" mixin="mannequin"></a-entity>
+        <a-entity position="1 0 -1" mixin="mannequin" rotation="0 180 0"></a-entity>
+
+        <!-- Side Racks (High density) -->
+        <a-entity position="-8 0 -6">
+            <a-box position="0 2 0" width="0.5" height="4" depth="6" material="color: #222"></a-box>
+            <!-- Hanging density -->
+            <a-entity position="0.5 2 0">
+                <a-box mixin="hanging-clothes" position="0 0 -2" material="color: #fff"></a-box>
+                <a-box mixin="hanging-clothes" position="0 0 -1.5" material="color: #eee"></a-box>
+                <a-box mixin="hanging-clothes" position="0 0 -1" material="color: #ccc"></a-box>
+                <a-box mixin="hanging-clothes" position="0 0 -0.5" material="color: #bbb"></a-box>
+                <a-box mixin="hanging-clothes" position="0 0 0" material="color: #aaa"></a-box>
+            </a-entity>
+            <!-- Warm overhead wash -->
+            <a-entity light="type: spot; color: #ffaa44; intensity: 4; angle: 45" position="4 6 0" rotation="-45 -90 0"></a-entity>
+        </a-entity>
+
+        <!-- Foliage (Visual filler like in image) -->
+        <a-entity position="-3 0 -5">
+            <a-cylinder radius="0.3" height="0.6" material="color: #333"></a-cylinder>
+            <a-cone position="0 1.5 0" radius-bottom="0.8" radius-top="0" height="2" material="color: #2d5a27; roughness: 1"></a-cone>
+        </a-entity>
+        <a-entity position="4 0 -2">
+            <a-cylinder radius="0.2" height="0.4" material="color: #333"></a-cylinder>
+            <a-cone position="0 1 0" radius-bottom="0.5" radius-top="0" height="1.5" material="color: #1a4a15; roughness: 1"></a-cone>
+        </a-entity>
+
+        <!-- Wooden Crates / Display Plinths -->
+        <a-box position="3 0.4 -6" width="1.2" height="0.8" depth="1.2" mixin="wood-surface"></a-box>
+        <a-box position="3.5 1.2 -6" width="0.8" height="0.6" depth="0.8" mixin="wood-surface"></a-box>
+
+        <!-- Track Lighting Visuals -->
+        <a-entity position="0 7.5 -5">
+            <a-box width="15" height="0.1" depth="0.1" material="color: #111"></a-box>
+            <!-- Spots -->
+            <a-cylinder position="-4 0 0" radius="0.1" height="0.3" rotation="45 0 0" material="color: #000"></a-cylinder>
+            <a-cylinder position="0 0 0" radius="0.1" height="0.3" rotation="45 0 0" material="color: #000"></a-cylinder>
+            <a-cylinder position="4 0 0" radius="0.1" height="0.3" rotation="45 0 0" material="color: #000"></a-cylinder>
+        </a-entity>
+
+    </a-scene>
+</body>
+</html>
